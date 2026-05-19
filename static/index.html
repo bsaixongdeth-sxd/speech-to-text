@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Text to Speech</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 36px;
+      width: 100%;
+      max-width: 640px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1 svg { flex-shrink: 0; }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    .field { margin-bottom: 20px; }
+
+    select, textarea {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #e2e8f0;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      transition: border-color 0.15s;
+      outline: none;
+    }
+
+    select:focus, textarea:focus { border-color: #6366f1; }
+
+    select { cursor: pointer; height: 40px; }
+
+    textarea {
+      resize: vertical;
+      min-height: 120px;
+      line-height: 1.6;
+    }
+
+    .row { display: flex; gap: 16px; }
+    .row .field { flex: 1; }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type=range] {
+      flex: 1;
+      accent-color: #6366f1;
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .slider-value {
+      font-size: 0.82rem;
+      color: #6366f1;
+      font-weight: 700;
+      min-width: 52px;
+      text-align: right;
+    }
+
+    .actions { display: flex; gap: 12px; margin-top: 8px; }
+
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    #btn-play { background: #6366f1; color: #fff; }
+    #btn-play:hover:not(:disabled) { background: #4f46e5; }
+
+    #btn-download { background: #1e293b; color: #94a3b8; border: 1px solid #334155; flex: 0 0 auto; padding: 12px 18px; }
+    #btn-download:hover:not(:disabled) { background: #334155; color: #e2e8f0; }
+
+    .player-wrap {
+      margin-top: 20px;
+      display: none;
+    }
+
+    .player-wrap.visible { display: block; }
+
+    audio {
+      width: 100%;
+      border-radius: 8px;
+      accent-color: #6366f1;
+    }
+
+    .status {
+      font-size: 0.82rem;
+      margin-top: 12px;
+      min-height: 18px;
+      color: #64748b;
+      text-align: center;
+    }
+
+    .status.error { color: #f87171; }
+    .status.ok { color: #34d399; }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+    </svg>
+    Text to Speech
+  </h1>
+  <p class="subtitle">Powered by Microsoft Edge Neural Voices</p>
+
+  <div class="row">
+    <div class="field">
+      <label for="locale-filter">Language</label>
+      <select id="locale-filter">
+        <option value="">All languages</option>
+        <option value="lo" selected>Lao (ລາວ)</option>
+        <option value="en-US">English (US)</option>
+        <option value="en-GB">English (UK)</option>
+        <option value="th">Thai (ไทย)</option>
+        <option value="zh-CN">Chinese (Mandarin)</option>
+        <option value="ja">Japanese</option>
+        <option value="ko">Korean</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="es">Spanish</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="voice-select">Voice</label>
+      <select id="voice-select"><option>Loading voices…</option></select>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label>Speed</label>
+      <div class="slider-row">
+        <input type="range" id="rate-slider" min="-50" max="100" value="0" step="5" />
+        <span class="slider-value" id="rate-label">+0%</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>Pitch</label>
+      <div class="slider-row">
+        <input type="range" id="pitch-slider" min="-50" max="50" value="0" step="1" />
+        <span class="slider-value" id="pitch-label">+0Hz</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="text-input">Text</label>
+    <textarea id="text-input" placeholder="Enter text here… ພິມຂໍ້ຄວາມທີ່ນີ້…"></textarea>
+  </div>
+
+  <div class="actions">
+    <button id="btn-play">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Play
+    </button>
+    <button id="btn-download" disabled title="Generate audio first">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Save
+    </button>
+  </div>
+
+  <div class="player-wrap" id="player-wrap">
+    <audio id="audio-player" controls></audio>
+  </div>
+
+  <div class="status" id="status"></div>
+</div>
+
+<script>
+  const API = window.location.origin;
+
+  const localeFilter = document.getElementById('locale-filter');
+  const voiceSelect  = document.getElementById('voice-select');
+  const rateSlider   = document.getElementById('rate-slider');
+  const rateLabel    = document.getElementById('rate-label');
+  const pitchSlider  = document.getElementById('pitch-slider');
+  const pitchLabel   = document.getElementById('pitch-label');
+  const textInput    = document.getElementById('text-input');
+  const btnPlay      = document.getElementById('btn-play');
+  const btnDownload  = document.getElementById('btn-download');
+  const playerWrap   = document.getElementById('player-wrap');
+  const audioPlayer  = document.getElementById('audio-player');
+  const statusEl     = document.getElementById('status');
+
+  let allVoices = [];
+  let lastBlobUrl = null;
+
+  // Load voices
+  async function loadVoices(locale = '') {
+    voiceSelect.innerHTML = '<option>Loading…</option>';
+    try {
+      const url = locale ? `${API}/voices?locale=${encodeURIComponent(locale)}` : `${API}/voices`;
+      const res = await fetch(url);
+      allVoices = await res.json();
+      voiceSelect.innerHTML = allVoices.map(v =>
+        `<option value="${v.name}">${v.friendly_name.replace('Microsoft ', '').replace(' Online (Natural)', '')}</option>`
+      ).join('');
+      if (!allVoices.length) voiceSelect.innerHTML = '<option value="">No voices found</option>';
+    } catch {
+      voiceSelect.innerHTML = '<option value="">Error loading voices</option>';
+    }
+  }
+
+  localeFilter.addEventListener('change', () => loadVoices(localeFilter.value));
+
+  rateSlider.addEventListener('input', () => {
+    const v = parseInt(rateSlider.value);
+    rateLabel.textContent = (v >= 0 ? '+' : '') + v + '%';
+  });
+
+  pitchSlider.addEventListener('input', () => {
+    const v = parseInt(pitchSlider.value);
+    pitchLabel.textContent = (v >= 0 ? '+' : '') + v + 'Hz';
+  });
+
+  function setStatus(msg, type = '') {
+    statusEl.textContent = msg;
+    statusEl.className = 'status ' + type;
+  }
+
+  function setLoading(loading) {
+    btnPlay.disabled = loading;
+    btnPlay.innerHTML = loading
+      ? `<span class="spinner"></span> Generating…`
+      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Play`;
+  }
+
+  btnPlay.addEventListener('click', async () => {
+    const text  = textInput.value.trim();
+    const voice = voiceSelect.value;
+    if (!text)  { setStatus('Please enter some text.', 'error'); return; }
+    if (!voice) { setStatus('Please select a voice.', 'error'); return; }
+
+    setLoading(true);
+    setStatus('Generating audio…');
+    btnDownload.disabled = true;
+
+    try {
+      const rate  = (parseInt(rateSlider.value) >= 0 ? '+' : '') + rateSlider.value + '%';
+      const pitch = (parseInt(pitchSlider.value) >= 0 ? '+' : '') + pitchSlider.value + 'Hz';
+
+      const res = await fetch(`${API}/tts/stream`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, voice, rate, pitch }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || 'Server error');
+      }
+
+      const blob = await res.blob();
+      if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+      lastBlobUrl = URL.createObjectURL(blob);
+
+      audioPlayer.src = lastBlobUrl;
+      playerWrap.classList.add('visible');
+      audioPlayer.play();
+
+      btnDownload.disabled = false;
+      setStatus('Ready.', 'ok');
+    } catch (e) {
+      setStatus(e.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  btnDownload.addEventListener('click', () => {
+    if (!lastBlobUrl) return;
+    const a = document.createElement('a');
+    a.href = lastBlobUrl;
+    a.download = 'speech.mp3';
+    a.click();
+  });
+
+  // Init
+  loadVoices(localeFilter.value);
+</script>
+</body>
+</html>
